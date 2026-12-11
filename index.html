@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calling Agent — designed by charan</title>
+<style>
+:root{--bg:#f4f6f5;--card:#fff;--ink:#14201c;--mut:#5c6b66;--teal:#087f6a;--teal2:#0aa184;--line:#dce5e1;--red:#c0392b;--amber:#fff4d6;--radius:16px}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Telugu",sans-serif;background:var(--bg);color:var(--ink)}
+header{background:linear-gradient(135deg,#064e40,#0aa184);color:#fff;padding:22px 18px}
+header .wrap,main{max-width:1080px;margin:auto}h1{margin:0;font-size:clamp(24px,4vw,36px)}header p{margin:6px 0 0;opacity:.92}
+main{padding:16px;display:grid;gap:16px}.grid{display:grid;grid-template-columns:1fr 1.2fr;gap:16px;align-items:start}
+@media(max-width:820px){.grid{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px;box-shadow:0 2px 10px rgba(10,40,30,.05)}
+h2{margin:0 0 12px;font-size:19px}label{display:block;font-size:13px;font-weight:650;margin:11px 0 4px}
+input,select,textarea{width:100%;padding:10px 11px;border:1px solid #c8d4cf;border-radius:10px;font:inherit;background:#fff;color:var(--ink)}
+textarea{min-height:76px;resize:vertical}.hint,.mut{color:var(--mut);font-size:12.5px;line-height:1.45}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.row>*{flex:1}.row button{flex:0 1 auto}
+button{border:0;border-radius:11px;padding:11px 15px;font:inherit;font-weight:700;cursor:pointer;background:#e8f0ed;color:var(--ink)}
+button.primary{background:var(--teal);color:#fff}button.danger{background:var(--red);color:#fff}button:disabled{opacity:.45;cursor:not-allowed}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #7fd3bf;outline-offset:1px}
+.status{display:flex;gap:10px;align-items:center;background:#eef6f3;border-radius:12px;padding:11px 13px;margin-bottom:12px}
+.dot{width:12px;height:12px;border-radius:50%;background:#9aa8a3;flex:none}.dot.live{background:#e33;box-shadow:0 0 0 5px rgba(227,51,51,.15);animation:p 1.2s infinite}
+@keyframes p{50%{box-shadow:0 0 0 2px rgba(227,51,51,.1)}}#timer{margin-left:auto;font-variant-numeric:tabular-nums;font-weight:800}
+#transcript{height:340px;overflow:auto;border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:9px;background:#fbfcfb}
+.msg{max-width:88%;padding:10px 12px;border-radius:14px;line-height:1.5;white-space:pre-wrap}.agent{background:#e2f2ec;align-self:flex-start;border-bottom-left-radius:4px}
+.user{background:#e7ecf7;align-self:flex-end;border-bottom-right-radius:4px}.who{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:var(--mut);margin-bottom:2px}
+#interim{min-height:22px;color:var(--mut);font-style:italic;padding:5px 2px}.err{display:none;background:#fdecea;color:#7c1d14;border-radius:10px;padding:10px;margin:10px 0;line-height:1.45}
+.note{background:var(--amber);border-radius:10px;padding:10px 12px;font-size:13px;line-height:1.5}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px}.stat{background:#eef6f3;border-radius:12px;padding:12px;text-align:center}.stat b{font-size:24px;display:block}
+table{width:100%;border-collapse:collapse;font-size:13.5px}th,td{text-align:left;padding:9px 7px;border-bottom:1px solid var(--line);vertical-align:top}
+.pill{display:inline-block;padding:2px 8px;border-radius:99px;background:#e8f0ed;font-size:12px;font-weight:700}.pill.q{background:#cdeedd}
+.scroll{overflow-x:auto;max-width:100%}main>*,.grid>*{min-width:0}.card{min-width:0}table{min-width:560px}details{margin-top:10px}pre{white-space:pre-wrap;background:#f6f8f7;padding:12px;border-radius:10px;line-height:1.55}
+footer{text-align:center;color:var(--mut);padding:8px 16px 28px;font-size:13px}
+</style>
+</head>
+<body>
+<header><div class="wrap"><h1>📞 Calling Agent</h1>
+<p>Browser voice demo in Telugu or English — no API key, no SIM, no real phone call. You talk, the agent answers and saves the lead.</p></div></header>
+<main>
+<div class="grid">
+<section class="card" aria-labelledby="setupH"><h2 id="setupH">1 · Business setup</h2>
+<div class="note">The clinic details below are <b>sample defaults — edit every field</b> for the real business before showing a client.</div>
+<label for="biz">Business name</label><input id="biz">
+<div class="row"><div><label for="lang">Language</label><select id="lang"><option value="te">Telugu (తెలుగు)</option><option value="en">English</option></select></div>
+<div><label for="goal">Goal</label><select id="goal"><option value="appointment">Book appointment</option><option value="lead">Collect lead</option></select></div></div>
+<label for="greeting">Greeting (optional — AI disclosure is always added)</label><input id="greeting" placeholder="Leave blank for the default greeting">
+<label for="services">Services &amp; prices</label><textarea id="services" rows="4"></textarea>
+<div class="hint">One per line: <code>Name | ₹500 | keywords, the, caller, may, say</code></div>
+<label for="hours">Opening hours</label><input id="hours">
+<label for="location">Location / address</label><input id="location">
+<p class="hint">Settings save in this browser (localStorage). Opened from Charan's local backend, finished calls also save to that backend's database; opened as a file, everything stays in this browser only. Note: Chrome's speech recognition itself may use Google's speech service.</p>
+</section>
+
+<section class="card" aria-labelledby="callH"><h2 id="callH">2 · Live call (browser demo)</h2>
+<div class="status"><span class="dot" id="dot"></span><span id="callState">Not in a call</span><span id="timer">00:00</span></div>
+<div class="err" id="err" role="alert"></div>
+<div class="row">
+<button class="primary" id="startBtn">▶ Start call</button>
+<button id="muteBtn" disabled>Mute mic</button>
+<button id="stopSpeakBtn" disabled>■ Stop speaking</button>
+<button class="danger" id="endBtn" disabled>End call</button>
+</div>
+<label style="font-weight:500"><input type="checkbox" id="barge" checked style="width:auto"> Let me interrupt while the agent speaks (headphones recommended, so the mic does not hear the agent)</label>
+<div id="transcript" aria-live="polite"><p class="mut">Press Start call and allow the microphone. No mic? You can type below instead — the agent still speaks.</p></div>
+<div id="interim"></div>
+<form id="typeForm" class="row"><input id="typeBox" placeholder="Type to talk… e.g. repu sayamtram 5 ki appointment kavali" autocomplete="off" disabled>
+<button class="primary" id="sendBtn" disabled>Send</button></form>
+<p class="hint" id="voiceInfo"></p>
+</section>
+</div>
+
+<section class="card" aria-labelledby="dashH"><h2 id="dashH">3 · Dashboard</h2>
+<div class="stats"><div class="stat"><b id="sCalls">0</b>Calls</div><div class="stat"><b id="sLeads">0</b>Leads (phone given)</div><div class="stat"><b id="sQual">0</b>Qualified</div></div>
+<div class="row" style="justify-content:flex-start"><button id="csvBtn">⬇ Export CSV</button><button id="clearBtn">Clear all data</button></div>
+<div class="scroll"><table><thead><tr><th>When</th><th>Name</th><th>Phone</th><th>Want</th><th>Service</th><th>Date / time</th><th>Status</th><th></th></tr></thead>
+<tbody id="callsBody"></tbody></table></div>
+<p class="mut" id="emptyMsg">No calls yet. Finished calls appear here and stay in this browser.</p>
+<div id="detail"></div>
+</section>
+</main>
+<footer>designed by charan</footer>
+
+<script id="brain">
+"use strict";
+/* Pure conversation brain: no DOM, no network, no API key.
+   Testable in Node: read this script block and eval it (see test_brain.js).
+   Understands English + Telugu script + Roman Telugu keywords.
+   Replies in config.language ("te" = Telugu script, "en" = English). */
+(function (root) {
+  var DEFAULTS = {
+    businessName: "City Care Clinic",
+    language: "te",
+    greeting: "",
+    goal: "appointment",
+    hours: "9 AM to 9 PM, Monday to Saturday (sample - edit this)",
+    location: "Main Road, Hyderabad (sample - edit this)",
+    services: [
+      { name: "General consultation", price: "₹500", keywords: ["general","consultation","doctor","checkup","check up","fever","jwaram","జ్వరం","డాక్టర్","సంప్రదింపు"] },
+      { name: "Dental checkup", price: "₹300", keywords: ["dental","tooth","teeth","pallu","panti","పళ్లు","పంటి","దంత"] },
+      { name: "Blood test", price: "₹600", keywords: ["blood","rakta","raktam","రక్త","lab test","sugar test"] }
+    ]
+  };
+  function defaultConfig(){ return JSON.parse(JSON.stringify(DEFAULTS)); }
+
+  function parseServices(text){
+    return String(text||"").split(/\n+/).map(function(l){return l.trim();}).filter(Boolean).map(function(line){
+      var p = line.split("|").map(function(x){return x.trim();});
+      return { name:p[0], price:p[1]||"", keywords:(p[2]||"").split(",").map(function(x){return x.trim().toLowerCase();}).filter(Boolean) };
+    }).filter(function(s){return s.name;});
+  }
+  function servicesToText(list){
+    return (list||[]).map(function(s){return s.name+" | "+(s.price||"")+" | "+(s.keywords||[]).join(", ");}).join("\n");
+  }
+
+  /* ---------- normalising ---------- */
+  var TE_DIGITS = {"౦":"0","౧":"1","౨":"2","౩":"3","౪":"4","౫":"5","౬":"6","౭":"7","౮":"8","౯":"9"};
+  function norm(t){
+    return String(t==null?"":t).toLowerCase().replace(/[౦-౯]/g,function(c){return TE_DIGITS[c];})
+      .replace(/[’']/g,"'").replace(/\s+/g," ").trim();
+  }
+  function has(t, list){ return list.some(function(k){ return t.indexOf(k) !== -1; }); }
+
+  var KW = {
+    appointment:["appointment","book","booking","slot","doctor ni kalavali","kalavali","kalavalanukuntunna","అపాయింట్‌మెంట్","అపాయింట్మెంట్","కలవాలి","బుక్"],
+    lead:["enquiry","inquiry","details kavali","information","interested","call back cheyandi","వివరాలు కావాలి","వివరాలు"],
+    price:["price","cost","charge","fees","fee","how much","entha","en tha","ధర","ఎంత","ఫీజు","ఖర్చు"],
+    hours:["timing","timings","hours","open","close","eppudu open","samayam","వేళలు","సమయం","ఎప్పుడు తెరుస్తారు","తెరుస్తారు"],
+    location:["location","address","where","ekkada","direction","ఎక్కడ","చిరునామా","అడ్రస్"],
+    human:["human","real person","talk to a person","manager","staff","manishi","manushulu","callback","call back","మనిషి","మేనేజర్","కాల్ బ్యాక్","మాట్లాడాలి మనిషితో"],
+    repeat:["repeat","say again","malli cheppandi","malli cheppu","ardam kaledu","artham kaledu","మళ్ళీ చెప్పండి","మళ్లీ చెప్పండి","అర్థం కాలేదు","pardon"],
+    bye:["bye","goodbye","thank you","thanks","dhanyavadalu","ధన్యవాదాలు","సెలవు","that's all","thats all","anthe"],
+    yes:["yes","yeah","yep","ok","okay","sure","correct","avunu","sare","haa","aunu","అవును","సరే","ఓకే","కరెక్ట్"],
+    no:["no ","nope","not correct","wrong","vaddu","kadu","kaadu","వద్దు","కాదు","తప్పు"],
+    hello:["hello","hi ","namaste","namaskaram","నమస్కారం","హలో","good morning","good evening","good afternoon"]
+  };
+  /* whole words for Latin script ("Suresh" must not read as "sure"); substring for Telugu */
+  function hasWord(t, list){ return list.some(function(k){ k=k.trim();
+    return /^[a-z' ]+$/.test(k) ? new RegExp("\\b"+k.replace(/ /g,"\\s+")+"\\b").test(t) : t.indexOf(k)!==-1; }); }
+  function isYes(t){ return hasWord(t, KW.yes); }
+  function isNo(t){ if(/^\s*(no|vaddu|kadu|kaadu)\b/.test(t)) return true; return hasWord(t, KW.no); }
+
+  /* ---------- phone ---------- */
+  var DIGIT_WORDS = {zero:"0",oh:"0",sunya:"0",sunna:"0","సున్నా":"0",
+    one:"1",okati:"1","ఒకటి":"1", two:"2",rendu:"2","రెండు":"2", three:"3",moodu:"3",mudu:"3","మూడు":"3",
+    four:"4",nalugu:"4","నాలుగు":"4", five:"5",aidu:"5",ayidu:"5","ఐదు":"5", six:"6",aaru:"6",aru:"6","ఆరు":"6",
+    seven:"7",edu:"7",yedu:"7","ఏడు":"7", eight:"8",enimidi:"8","ఎనిమిది":"8", nine:"9",tommidi:"9","తొమ్మిది":"9"};
+  function extractPhone(text){
+    var t = norm(text), m;
+    // spoken digit words (mixed with typed digits), e.g. "six three zero five ..."
+    var tokens = t.replace(/[^a-z0-9\u0C00-\u0C7F+ ]/g," ").split(/\s+/).filter(Boolean);
+    var run = "", best = "";
+    tokens.forEach(function(tok){
+      if (DIGIT_WORDS[tok] !== undefined) run += DIGIT_WORDS[tok];
+      else if (/^\d+$/.test(tok)) run += tok;
+      else { if (run.length > best.length) best = run; run = ""; }
+    });
+    if (run.length > best.length) best = run;
+    var candidates = [];
+    var compact = t.replace(/[\s\-()]/g,"");
+    var re = /(?:\+91|91|0)?([6-9]\d{9})(?!\d)/g;
+    while ((m = re.exec(compact)) !== null) candidates.push(m[1]);
+    if (best.length >= 10) {
+      var b = best.replace(/^(91|0)(?=[6-9]\d{9}$)/,"");
+      if (/^[6-9]\d{9}$/.test(b)) candidates.push(b);
+      else if (b.length > 10) { var tail=b.slice(-10); if(/^[6-9]\d{9}$/.test(tail)) candidates.push(tail); }
+    }
+    return candidates.length ? candidates[0] : null;
+  }
+  function looksLikePhoneAttempt(text){
+    var t = norm(text);
+    if (/\d{5,}/.test(t.replace(/[\s\-]/g,""))) return true;
+    var n = t.split(/\s+/).filter(function(w){return DIGIT_WORDS[w]!==undefined;}).length;
+    return n >= 5 || has(t,["phone","number","mobile","ఫోన్","నంబర్"]);
+  }
+
+  /* ---------- date ---------- */
+  var WEEKDAYS = [
+    ["sunday","adivaram","ఆదివారం"],["monday","somavaram","సోమవారం"],["tuesday","mangalavaram","మంగళవారం"],
+    ["wednesday","budhavaram","బుధవారం"],["thursday","guruvaram","గురువారం"],["friday","sukravaram","శుక్రవారం"],
+    ["saturday","sanivaram","శనివారం"]];
+  var MONTHS = ["january","february","march","april","may","june","july","august","september","october","november","december"];
+  function iso(d){ function p(n){return (n<10?"0":"")+n;} return d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate()); }
+  function addDays(d,n){ var x=new Date(d.getFullYear(),d.getMonth(),d.getDate()); x.setDate(x.getDate()+n); return x; }
+  function extractDate(text, now){
+    var t = norm(text); now = now || new Date();
+    if (has(t,["day after tomorrow","ellundi","ఎల్లుండి"])) return iso(addDays(now,2));
+    if (has(t,["tomorrow","repu","రేపు"])) return iso(addDays(now,1));
+    if (has(t,["today","ivvala","ivala","ఈరోజు","ఇవాళ"])) return iso(now);
+    for (var i=0;i<7;i++) if (has(t,WEEKDAYS[i])) {
+      var diff = (i - now.getDay() + 7) % 7; if (diff===0) diff=7; // same weekday = next week
+      return iso(addDays(now,diff));
+    }
+    var m = t.match(/\b(\d{1,2})[\/\-.](\d{1,2})(?:[\/\-.](\d{2,4}))?\b/);
+    if (m && +m[1]>=1 && +m[1]<=31 && +m[2]>=1 && +m[2]<=12) {
+      var y = m[3] ? (+m[3]<100 ? 2000+ +m[3] : +m[3]) : now.getFullYear();
+      var d = new Date(y, +m[2]-1, +m[1]);
+      if (!m[3] && d < addDays(now,0)) d = new Date(y+1, +m[2]-1, +m[1]);
+      return iso(d);
+    }
+    for (var j=0;j<12;j++) {
+      var r1 = new RegExp("\\b(\\d{1,2})(?:st|nd|rd|th)?\\s+(?:of\\s+)?"+MONTHS[j].slice(0,3)+"[a-z]*\\b");
+      var r2 = new RegExp("\\b"+MONTHS[j].slice(0,3)+"[a-z]*\\s+(\\d{1,2})(?:st|nd|rd|th)?\\b");
+      var mm = t.match(r1) || t.match(r2);
+      if (mm && +mm[1]>=1 && +mm[1]<=31) {
+        var dd = new Date(now.getFullYear(), j, +mm[1]);
+        if (dd < addDays(now,0)) dd = new Date(now.getFullYear()+1, j, +mm[1]);
+        return iso(dd);
+      }
+    }
+    return null;
+  }
+
+  /* ---------- time ---------- */
+  var NUM_WORDS = {one:1,okati:1,"ఒకటి":1,two:2,rendu:2,"రెండు":2,three:3,moodu:3,mudu:3,"మూడు":3,
+    four:4,nalugu:4,"నాలుగు":4,five:5,aidu:5,ayidu:5,"ఐదు":5,six:6,aaru:6,aru:6,"ఆరు":6,
+    seven:7,edu:7,yedu:7,"ఏడు":7,eight:8,enimidi:8,"ఎనిమిది":8,nine:9,tommidi:9,"తొమ్మిది":9,
+    ten:10,padi:10,"పది":10,eleven:11,padakond:11,padakondu:11,"పదకొండు":11,twelve:12,pannendu:12,"పన్నెండు":12};
+  function to24(h, min, period){
+    if (h<0||h>23||min<0||min>59) return null;
+    if (period==="pm" && h<12) h+=12;
+    else if (period==="am" && h===12) h=0;
+    else if (!period && h>=1 && h<=8) h+=12;   // bare "5" at a clinic = 5 PM; 9-12 stay morning/noon
+    function p(n){return (n<10?"0":"")+n;}
+    return p(h)+":"+p(min);
+  }
+  function extractTime(text, bareAllowed){
+    var t = norm(text);
+    var period = null;
+    if (/\b(pm|p\.m)\b/.test(t) || has(t,["evening","sayamtram","sayamthram","సాయంత్రం","afternoon","madhyahnam","మధ్యాహ్నం","night","ratri","రాత్రి"])) period="pm";
+    else if (/\b(am|a\.m)\b/.test(t) || has(t,["morning","udayam","ఉదయం","poddunna","పొద్దున్న"])) period="am";
+    var m = t.match(/\b(\d{1,2}):(\d{2})\b/);
+    if (m) return to24(+m[1], +m[2], +m[1]>12 ? "x" : period);
+    m = t.match(/\b(\d{1,2})\s*(?:am|pm|a\.m|p\.m|o'?clock|gantalaku|gantalu|gantalki|గంటలకు|గంటలు)(?![a-z0-9])/);
+    if (m) return to24(+m[1], 0, period);
+    m = t.match(/\b(\d{1,2})\s+(?:ki|కు)(?![a-z0-9])/);
+    if (m && +m[1]>=1 && +m[1]<=12) return to24(+m[1], 0, period);
+    if (period) { m = t.match(/\b(\d{1,2})\b/); if (m && +m[1]>=1 && +m[1]<=12) return to24(+m[1],0,period); }
+    // number words: "aidu gantalaku", "ఐదు గంటలకు", "five in the evening", bare "five" when asked
+    var tokens = t.replace(/[.,!?]/g," ").split(/\s+/);
+    for (var i=0;i<tokens.length;i++) {
+      if (NUM_WORDS[tokens[i]] === undefined) continue;
+      var around = tokens.slice(Math.max(0,i-2), i+3).join(" ");
+      if (bareAllowed || period || has(around,["ganta","గంట","clock"," ki","కు","at "]))
+        return to24(NUM_WORDS[tokens[i]], has(t,["half","30","సగం","న్నర"]) && bareAllowed ? 30 : 0, period);
+    }
+    if (bareAllowed) { m = t.match(/\b(\d{1,2})\b/); if (m && +m[1]>=1 && +m[1]<=12) return to24(+m[1],0,period); }
+    return null;
+  }
+  function formatTime(hhmm){
+    if (!hhmm) return "";
+    var p=hhmm.split(":"), h=+p[0], ap=h>=12?"PM":"AM", h12=h%12||12;
+    return h12+":"+p[1]+" "+ap;
+  }
+
+  /* ---------- name / service ---------- */
+  var NAME_BLOCK = ["having","feeling","not","calling","looking","suffering","from","here","sick","ill","a","the","in","pain","repu","ivvala","appointment","doctor","రేపు","ఈరోజు","డాక్టర్","అపాయింట్మెంట్"];
+  function cleanName(s){
+    s = String(s||"").replace(/[.,!?]+$/,"").trim();
+    s = s.split(/\b(?:phone|number|mobile|and|my|appointment|kavali|ఫోన్|నంబర్)\b/i)[0].trim();
+    var words = s.split(/\s+/).filter(Boolean).slice(0,3);
+    if (!words.length || NAME_BLOCK.indexOf(words[0].toLowerCase())!==-1) return null;
+    if (words.some(function(w){return /\d/.test(w);})) return null;
+    return words.map(function(w){ return /^[a-z]+$/i.test(w) ? w[0].toUpperCase()+w.slice(1).toLowerCase() : w; }).join(" ");
+  }
+  function extractName(text){
+    var raw = String(text||"").trim();
+    var pats = [/(?:my name is|name is|this is)\s+(.+)/i, /\bi am\s+(.+)/i, /\bi'm\s+(.+)/i,
+      /(?:naa? peru|na peru|nenu)\s+(.+)/i, /(?:నా పేరు|నేను)\s+(.+)/];
+    for (var i=0;i<pats.length;i++){ var m=raw.match(pats[i]); if (m){ var n=cleanName(m[1]); if (n) return n; } }
+    return null;
+  }
+  function matchService(text, services){
+    var t = norm(text), best=null, bestLen=0;
+    (services||[]).forEach(function(s){
+      var keys = [s.name.toLowerCase()].concat(s.keywords||[]);
+      keys.forEach(function(k){ k=String(k).toLowerCase().trim();
+        if (k && t.indexOf(k)!==-1 && k.length>bestLen){ best=s; bestLen=k.length; } });
+    });
+    return best;
+  }
+  function isQualified(slots){ return !!(slots && slots.name && slots.phone && slots.intent); }
+
+  /* ---------- wording ---------- */
+  var S = {
+    en:{ disclose:function(b){return "Hello, thank you for calling "+b+". I am an AI assistant, not a human.";},
+      how:"How can I help you — an appointment, prices, timings, or our location?",
+      service:function(list){return "Which service do you need? "+list+".";},
+      date:"Which day works for you? You can say today, tomorrow, or a day like Monday.",
+      time:"What time? For example, 10 AM or 5 in the evening.",
+      name:"May I know your name, please?",
+      phone:"Please tell me your 10-digit mobile number.",
+      phoneBad:"That number does not look complete. Please say your 10-digit mobile number slowly, one digit at a time.",
+      unclear:"Sorry, I did not understand that.",
+      offerCallback:"If you prefer, say 'human' and our staff will call you back.",
+      priceOne:function(s){return s.name+" is "+(s.price||"priced at the clinic")+".";},
+      priceAll:function(x){return "Our prices: "+x+".";},
+      hours:function(x){return "We are open "+x+".";},
+      location:function(x){return "We are at "+x+".";},
+      wantAppt:"Would you like me to book an appointment?",
+      confirm:function(x){return "Please confirm: "+x+". Is that correct? Say yes or no.";},
+      change:"No problem. Let us fix the day and time.",
+      booked:function(x){return "Done. Your appointment request is saved: "+x+". Our team will confirm on your mobile. Thank you!";},
+      leadDone:function(x){return "Thank you. Your details are saved: "+x+". Our team will call you shortly.";},
+      callbackDone:"Thank you. I have noted it — a person from our team will call you back on this number.",
+      human:"Sure, I will arrange a call back from our staff.",
+      bye:"Thank you for calling. Take care, goodbye!",
+      doneAlready:"This call is finished. Thank you!" },
+    te:{ disclose:function(b){return "నమస్కారం, "+b+" కు కాల్ చేసినందుకు ధన్యవాదాలు. నేను ఒక AI అసిస్టెంట్‌ని, మనిషిని కాదు.";},
+      how:"నేను మీకు ఎలా సహాయం చేయగలను — అపాయింట్‌మెంట్, ధరలు, వేళలు, లేదా మా చిరునామా?",
+      service:function(list){return "మీకు ఏ సేవ కావాలి? "+list+".";},
+      date:"మీకు ఏ రోజు వీలవుతుంది? ఈరోజు, రేపు, లేదా సోమవారం లాంటి రోజు చెప్పండి.",
+      time:"ఏ సమయానికి? ఉదాహరణకు ఉదయం 10 గంటలు, లేదా సాయంత్రం 5 గంటలు.",
+      name:"మీ పేరు చెప్పగలరా?",
+      phone:"మీ 10 అంకెల మొబైల్ నంబర్ చెప్పండి.",
+      phoneBad:"ఆ నంబర్ పూర్తిగా లేదు. మీ 10 అంకెల మొబైల్ నంబర్ నెమ్మదిగా, ఒక్కో అంకె చెప్పండి.",
+      unclear:"క్షమించండి, నాకు అర్థం కాలేదు.",
+      offerCallback:"మీకు కావాలంటే 'మనిషి' అని చెప్పండి, మా సిబ్బంది మీకు తిరిగి కాల్ చేస్తారు.",
+      priceOne:function(s){return s.name+" ధర "+(s.price||"క్లినిక్‌లో చెబుతాము")+".";},
+      priceAll:function(x){return "మా ధరలు: "+x+".";},
+      hours:function(x){return "మా వేళలు: "+x+".";},
+      location:function(x){return "మా చిరునామా: "+x+".";},
+      wantAppt:"మీకు అపాయింట్‌మెంట్ బుక్ చేయమంటారా?",
+      confirm:function(x){return "దయచేసి నిర్ధారించండి: "+x+". ఇది కరెక్టేనా? అవును లేదా కాదు చెప్పండి.";},
+      change:"పర్వాలేదు. రోజు, సమయం మారుద్దాం.",
+      booked:function(x){return "అయిపోయింది. మీ అపాయింట్‌మెంట్ వివరాలు సేవ్ అయ్యాయి: "+x+". మా టీమ్ మీ మొబైల్‌కు నిర్ధారిస్తుంది. ధన్యవాదాలు!";},
+      leadDone:function(x){return "ధన్యవాదాలు. మీ వివరాలు సేవ్ అయ్యాయి: "+x+". మా టీమ్ త్వరలో మీకు కాల్ చేస్తుంది.";},
+      callbackDone:"ధన్యవాదాలు. నేను నోట్ చేశాను — మా టీమ్ నుంచి ఒకరు ఈ నంబర్‌కు తిరిగి కాల్ చేస్తారు.",
+      human:"సరే, మా సిబ్బంది నుంచి కాల్ బ్యాక్ ఏర్పాటు చేస్తాను.",
+      bye:"కాల్ చేసినందుకు ధన్యవాదాలు. జాగ్రత్తగా ఉండండి!",
+      doneAlready:"ఈ కాల్ ముగిసింది. ధన్యవాదాలు!" }
+  };
+
+  function createBrain(config, options){
+    var cfg = Object.assign(defaultConfig(), config||{});
+    if (!cfg.services || !cfg.services.length) cfg.services = defaultConfig().services;
+    var L = S[cfg.language==="en" ? "en" : "te"];
+    var now = (options && options.now) ? new Date(options.now) : null; // injectable for tests
+    function clock(){ return now || new Date(); }
+    var slots = { name:null, phone:null, service:null, date:null, time:null, intent:null };
+    var state = "need", last = "", unclearCount = 0, pendingOffer = false, finished = false;
+
+    function serviceList(){ return cfg.services.map(function(s,i){return (i+1)+") "+s.name+(s.price?" "+s.price:"");}).join(", "); }
+    function summary(){
+      var bits=[];
+      if (slots.service) bits.push(slots.service);
+      if (slots.date) bits.push(slots.date);
+      if (slots.time) bits.push(formatTime(slots.time));
+      if (slots.name) bits.push(slots.name);
+      if (slots.phone) bits.push(slots.phone);
+      return bits.join(", ");
+    }
+    function missing(){
+      if (slots.intent==="callback") return ["name","phone"].filter(function(k){return !slots[k];});
+      if (cfg.goal==="lead") return ["service","name","phone"].filter(function(k){return !slots[k];});
+      return ["service","date","time","name","phone"].filter(function(k){return !slots[k];});
+    }
+    function ask(k){
+      if (k==="service") return L.service(serviceList());
+      if (k==="date") return L.date; if (k==="time") return L.time;
+      if (k==="name") return L.name; if (k==="phone") return L.phone;
+      return L.how;
+    }
+    function next(prefix){
+      var m = missing();
+      if (m.length){ state=m[0]; return out((prefix?prefix+" ":"")+ask(m[0])); }
+      if (slots.intent==="callback"){ state="done"; finished=true; return out((prefix?prefix+" ":"")+L.callbackDone); }
+      state="confirm"; return out((prefix?prefix+" ":"")+L.confirm(summary()));
+    }
+    function out(text){ last=text;
+      return { text:text, state:state, done:finished, slots:Object.assign({},slots), qualified:isQualified(slots) }; }
+
+    function start(){
+      var g = (cfg.greeting||"").trim();
+      var head = g ? g+" "+L.disclose(cfg.businessName) : L.disclose(cfg.businessName);
+      state="need"; return out(head+" "+L.how);
+    }
+
+    function reply(input){
+      var raw = String(input||"").trim(), t = norm(raw);
+      if (finished) return out(L.doneAlready);
+      if (!t) return out(L.unclear+" "+(state==="need"?L.how:ask(state)));
+      if (has(t,KW.repeat)) return out(last || L.how);
+
+      var wantsHuman = has(t,KW.human);
+      var wantsAppt = has(t,KW.appointment);
+      var infoPrice = has(t,KW.price), infoHours = has(t,KW.hours), infoLoc = has(t,KW.location);
+
+      if (has(t,KW.bye) && !wantsAppt && !wantsHuman && state!=="confirm"){
+        state="done"; finished=true; return out(L.bye);
+      }
+
+      /* opportunistic slot filling, whatever order the caller speaks in */
+      var got = false;
+      var ph = extractPhone(raw); if (ph){ slots.phone=ph; got=true; }
+      var svc = matchService(raw, cfg.services);
+      if (svc && (state!=="confirm")){ slots.service=svc.name; got=true; }
+      var d = extractDate(raw, clock()); if (d){ slots.date=d; got=true; }
+      var tm = ph ? null : extractTime(raw, state==="time");
+      if (tm){ slots.time=tm; got=true; }
+      var nm = extractName(raw); if (nm){ slots.name=nm; got=true; }
+
+      if (wantsHuman){ slots.intent="callback"; pendingOffer=false; unclearCount=0; return next(L.human); }
+
+      /* confirmation */
+      if (state==="confirm" && !infoPrice && !infoHours && !infoLoc){
+        if (isYes(t) && !isNo(t)){
+          state="done"; finished=true;
+          return out(cfg.goal==="lead" ? L.leadDone(summary()) : L.booked(summary()));
+        }
+        if (isNo(t)){
+          if (cfg.goal==="lead"){ slots.service=null; return next(L.change); }
+          slots.date = d || null; slots.time = tm || null; return next(L.change);
+        }
+        if (got) return next("");           // caller corrected a detail
+        return out(L.unclear+" "+L.confirm(summary()));
+      }
+
+      /* information questions, answered from the editable knowledge */
+      if (infoPrice || infoHours || infoLoc){
+        var bits=[];
+        if (infoPrice) bits.push(svc ? L.priceOne(svc)
+          : L.priceAll(cfg.services.map(function(s){return s.name+" "+(s.price||"");}).join(", ")));
+        if (infoHours) bits.push(L.hours(cfg.hours));
+        if (infoLoc) bits.push(L.location(cfg.location));
+        unclearCount=0;
+        if (wantsAppt){ slots.intent = cfg.goal==="lead" ? "lead" : "appointment"; return next(bits.join(" ")); }
+        if (slots.intent) return next(bits.join(" "));
+        pendingOffer=true; state="need"; return out(bits.join(" ")+" "+L.wantAppt);
+      }
+
+      if (pendingOffer){
+        if (isYes(t) && !isNo(t)){ pendingOffer=false; slots.intent=cfg.goal==="lead"?"lead":"appointment"; return next(""); }
+        if (isNo(t)){ pendingOffer=false; state="need"; return out(L.how); }
+        pendingOffer=false;
+      }
+
+      if (wantsAppt || has(t,KW.lead) || (svc && !slots.intent && state==="need" && has(t,["kavali","want","need","కావాలి","చేయించుకోవాలి"]))){
+        slots.intent = cfg.goal==="lead" ? "lead" : (wantsAppt ? "appointment" : (cfg.goal==="lead"?"lead":"appointment"));
+        unclearCount=0;
+      }
+
+      /* bare answers to the question just asked */
+      if (!slots.intent && (got || state!=="need")) slots.intent = cfg.goal==="lead" ? "lead" : "appointment";
+      if (state==="service" && !slots.service){
+        var mnum = t.match(/\b([1-9])\b/);
+        var idx = mnum ? +mnum[1]-1 : (NUM_WORDS[t.split(/\s+/)[0]] ? NUM_WORDS[t.split(/\s+/)[0]]-1 : -1);
+        if (idx>=0 && cfg.services[idx]){ slots.service=cfg.services[idx].name; got=true; }
+      }
+      if (state==="name" && !slots.name && !has(t,KW.appointment)){
+        var bare = cleanName(raw);
+        if (bare && raw.split(/\s+/).length<=4 && !isYes(t) && !isNo(t)){ slots.name=bare; got=true; }
+      }
+      if (state==="phone" && !slots.phone && looksLikePhoneAttempt(raw)) return out(L.phoneBad);
+
+      if (!slots.intent){
+        if (has(" "+t+" ", KW.hello)) return out(L.how);
+        unclearCount++;
+        return out(L.unclear+" "+L.how+(unclearCount>=2 ? " "+L.offerCallback : ""));
+      }
+      if (!got && state!=="need" && !wantsAppt){
+        unclearCount++;
+        var m2 = missing();
+        if (m2.length){ state=m2[0];
+          return out(L.unclear+" "+ask(m2[0])+(unclearCount>=2 ? " "+L.offerCallback : "")); }
+      }
+      unclearCount = got ? 0 : unclearCount;
+      return next("");
+    }
+    return { start:start, reply:reply,
+      getState:function(){ return { state:state, done:finished, slots:Object.assign({},slots), qualified:isQualified(slots) }; },
+      config:cfg };
+  }
+
+  root.CallingAgent = { createBrain:createBrain, defaultConfig:defaultConfig, parseServices:parseServices,
+    servicesToText:servicesToText, extractPhone:extractPhone, extractDate:extractDate,
+    extractTime:extractTime, extractName:extractName, matchService:matchService,
+    isQualified:isQualified, formatTime:formatTime };
+})(typeof window !== "undefined" ? window : globalThis);
+</script>
+
+<script>
+"use strict";
+const $=id=>document.getElementById(id), CA=window.CallingAgent;
+const SETTINGS_KEY="callingAgent.settings.v1", CALLS_KEY="callingAgent.calls.v1";
+let settings=CA.defaultConfig();
+try{const s=JSON.parse(localStorage.getItem(SETTINGS_KEY)); if(s) settings=Object.assign(settings,s);}catch(e){}
+function fillSetup(){$("biz").value=settings.businessName;$("lang").value=settings.language;$("goal").value=settings.goal;
+ $("greeting").value=settings.greeting||"";$("services").value=CA.servicesToText(settings.services);
+ $("hours").value=settings.hours;$("location").value=settings.location;}
+function readSetup(){settings={businessName:$("biz").value.trim()||"Our business",language:$("lang").value,goal:$("goal").value,
+ greeting:$("greeting").value.trim(),services:CA.parseServices($("services").value),hours:$("hours").value.trim(),location:$("location").value.trim()};
+ try{localStorage.setItem(SETTINGS_KEY,JSON.stringify(settings));}catch(e){} return settings;}
+fillSetup();
+["biz","lang","goal","greeting","services","hours","location"].forEach(id=>$(id).addEventListener("change",readSetup));
+
+let calls=[]; try{calls=JSON.parse(localStorage.getItem(CALLS_KEY))||[];}catch(e){calls=[];}
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function saveCalls(){try{localStorage.setItem(CALLS_KEY,JSON.stringify(calls));}catch(e){}}
+function renderDash(){
+ $("sCalls").textContent=calls.length;
+ $("sLeads").textContent=calls.filter(c=>c.slots&&c.slots.phone).length;
+ $("sQual").textContent=calls.filter(c=>c.qualified).length;
+ $("emptyMsg").style.display=calls.length?"none":"";
+ $("callsBody").innerHTML=calls.map((c,i)=>{const s=c.slots||{};
+  return `<tr><td>${esc(new Date(c.startedAt).toLocaleString())}<br><span class="mut">${esc(c.durationSec)}s · ${esc(c.language)}</span></td>
+  <td>${esc(s.name||"—")}</td><td>${esc(s.phone||"—")}</td><td>${esc(s.intent||"—")}</td><td>${esc(s.service||"—")}</td>
+  <td>${esc([s.date,s.time?CA.formatTime(s.time):""].filter(Boolean).join(" ")||"—")}</td>
+  <td><span class="pill ${c.qualified?"q":""}">${c.qualified?"Qualified":"Not qualified"}</span></td>
+  <td><button data-view="${i}">Transcript</button></td></tr>`;}).join("");
+ document.querySelectorAll("[data-view]").forEach(b=>b.onclick=()=>{const c=calls[+b.dataset.view];
+  $("detail").innerHTML=`<details open><summary><b>Transcript — ${esc(new Date(c.startedAt).toLocaleString())}</b></summary><pre>${
+   esc((c.transcript||[]).map(m=>(m.who==="agent"?"Agent: ":"Caller: ")+m.text).join("\n\n"))}</pre></details>`;});
+}
+renderDash();
+
+/* ---- optional local backend (backend/server.py) ----
+   Only when this page is served over http(s): double-clicking the file
+   (file://) never touches the network and keeps the localStorage demo
+   working exactly as before. Any backend failure = silent localStorage
+   fallback. Same-origin relative paths only; no external server, no key.
+   If the backend has ADMIN_TOKEN set, put the token once in this tab:
+   sessionStorage.setItem("callingAgent.adminToken","...") in DevTools. */
+let backendOk=false;
+function adminHeaders(){const h={"Content-Type":"application/json"};
+ try{const t=sessionStorage.getItem("callingAgent.adminToken"); if(t)h["X-Admin-Token"]=t;}catch(e){} return h;}
+async function backendInit(){
+ if(location.protocol!=="http:"&&location.protocol!=="https:")return;
+ try{
+  const h=await fetch("/api/health"); if(!h.ok)return;
+  backendOk=true;
+  const r=await fetch("/api/calls",{headers:adminHeaders()});
+  if(!r.ok)return;                       // e.g. admin token needed: keep local data
+  const data=await r.json();
+  if(Array.isArray(data.calls)&&data.calls.length){
+   calls=data.calls.map(c=>({startedAt:c.startedAt,durationSec:c.durationSec,language:c.language,
+    business:c.business,goal:c.goal,slots:c.slots,qualified:c.qualified,transcript:c.transcript||[]}));
+   saveCalls(); renderDash();}
+ }catch(e){backendOk=false;}
+}
+async function backendSave(call){
+ if(!backendOk)return;
+ try{await fetch("/api/calls",{method:"POST",headers:adminHeaders(),
+   body:JSON.stringify(Object.assign({source:"browser"},call))});}
+ catch(e){/* call is already saved in localStorage */}
+}
+backendInit();
+$("csvBtn").onclick=()=>{
+ const head=["started_at","duration_sec","language","business","name","phone","intent","service","date","time","qualified","transcript"];
+ const q=v=>'"'+String(v??"").replace(/"/g,'""')+'"';
+ const rows=calls.map(c=>{const s=c.slots||{};return [c.startedAt,c.durationSec,c.language,c.business,s.name,s.phone,s.intent,s.service,s.date,s.time,c.qualified?"yes":"no",
+   (c.transcript||[]).map(m=>m.who+": "+m.text).join(" | ")].map(q).join(",");});
+ const a=document.createElement("a");
+ a.href=URL.createObjectURL(new Blob(["\ufeff"+head.join(",")+"\n"+rows.join("\n")],{type:"text/csv;charset=utf-8"}));
+ a.download="calling-agent-leads.csv";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);};
+$("clearBtn").onclick=()=>{if(confirm("Delete all saved calls and leads from this browser?")){calls=[];saveCalls();$("detail").innerHTML="";renderDash();}};
+
+/* ---------------- voice ---------------- */
+let brain=null,rec=null,active=false,muted=false,speaking=false,startedAt=0,timerId=null,transcript=[],lastAgent="",restartTimer=null,micDead=false;
+function showErr(m){const e=$("err");e.textContent=m||"";e.style.display=m?"block":"none";}
+function setStatus(t){$("callState").textContent=t;$("dot").classList.toggle("live",active);}
+function addMsg(who,text){transcript.push({who,text,at:new Date().toISOString()});
+ const d=document.createElement("div");d.className="msg "+who;
+ d.innerHTML=`<div class="who">${who==="agent"?"Agent":"You"}</div>`+esc(text);
+ $("transcript").appendChild(d);$("transcript").scrollTop=$("transcript").scrollHeight;}
+function pickVoice(lang){
+ const vs=speechSynthesis.getVoices()||[], want=lang==="te"?"te":"en";
+ return vs.find(v=>v.lang&&v.lang.toLowerCase().replace("_","-")===want+"-in")
+     || vs.find(v=>v.lang&&v.lang.toLowerCase().startsWith(want))
+     || vs.find(v=>v.lang&&v.lang.toLowerCase().endsWith("-in")) || vs[0] || null;}
+function voiceNote(){const v=("speechSynthesis" in window)?pickVoice($("lang").value):null;
+ $("voiceInfo").textContent=v?`Speaking voice: ${v.name} (${v.lang}). If Telugu sounds wrong, this device may have no Telugu voice — Chrome on Android/Windows usually has one.`:"This browser has no speech voice; text still works.";}
+if("speechSynthesis" in window){speechSynthesis.onvoiceschanged=voiceNote;voiceNote();}
+$("lang").addEventListener("change",voiceNote);
+
+function speak(text){
+ lastAgent=text;
+ if(!("speechSynthesis" in window))return;
+ speechSynthesis.cancel();
+ const u=new SpeechSynthesisUtterance(text);
+ u.lang=settings.language==="te"?"te-IN":"en-IN";
+ const v=pickVoice(settings.language); if(v)u.voice=v;
+ u.rate=0.98; speaking=true; setStatus("Agent speaking…");
+ u.onend=u.onerror=()=>{speaking=false; if(active){setStatus(muted?"Mic muted":micDead?"Type below to talk":"Listening…"); startRec();}};
+ speechSynthesis.speak(u);
+ if(!$("barge").checked) stopRec();   // no barge-in: don't listen to our own voice
+}
+function similar(a,b){ // is the mic just hearing the agent?
+ const n=s=>String(s).toLowerCase().replace(/[^\p{L}\p{N} ]/gu,"").split(/\s+/).filter(w=>w.length>2);
+ const A=n(a),B=new Set(n(b)); if(!A.length)return false;
+ return A.filter(w=>B.has(w)).length/A.length>0.6;}
+function handleUser(text){
+ text=String(text||"").trim(); if(!text||!active)return;
+ if(speaking&&similar(text,lastAgent))return;
+ if(speaking){speechSynthesis.cancel();speaking=false;}   // barge-in
+ addMsg("user",text); $("interim").textContent="";
+ const r=brain.reply(text); addMsg("agent",r.text); speak(r.text);
+ if(r.done) setStatus("Agent finished — press End call to save");
+}
+function makeRec(){
+ const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!SR){micDead=true;showErr("This browser has no speech recognition (Safari/Firefox often don't). Use Chrome or Edge for voice — or just type below, the agent still speaks.");return null;}
+ const r=new SR();
+ r.lang=settings.language==="te"?"te-IN":"en-IN";
+ r.continuous=true; r.interimResults=true; r.maxAlternatives=1;
+ r.onresult=e=>{let interim="";
+   for(let i=e.resultIndex;i<e.results.length;i++){const res=e.results[i],txt=res[0].transcript;
+     if(res.isFinal) handleUser(txt); else interim+=txt;}
+   if(interim){$("interim").textContent="… "+interim;
+     if(speaking&&$("barge").checked&&interim.trim().length>6&&!similar(interim,lastAgent)){
+       speechSynthesis.cancel();speaking=false;setStatus("Listening…");}}};
+ r.onerror=e=>{
+   if(e.error==="not-allowed"||e.error==="service-not-allowed"){micDead=true;
+     showErr("Microphone permission was blocked. Allow the mic in the browser address bar, then start again — or type below. (Opening this file directly can block the mic in some browsers; a local server or https works best.)");}
+   else if(e.error==="audio-capture"){micDead=true;showErr("No microphone found. Connect one, or type below.");}
+   else if(e.error==="network"){showErr("Speech recognition network error — Chrome recognition needs internet. You can type below.");}
+   else if(e.error!=="no-speech"&&e.error!=="aborted") showErr("Mic error: "+e.error+". You can type below.");
+   if(micDead&&active)setStatus("Type below to talk");};
+ r.onend=()=>{ if(active&&!muted&&!micDead&&($("barge").checked||!speaking)){
+     clearTimeout(restartTimer); restartTimer=setTimeout(startRec,250);} };  // Chrome stops on silence
+ return r;
+}
+function startRec(){ if(!active||muted||micDead)return; if(!rec)rec=makeRec(); if(!rec)return;
+ try{rec.start();}catch(e){/* already running */} }
+function stopRec(){ if(rec){try{rec.stop();}catch(e){}} }
+
+$("startBtn").onclick=()=>{
+ readSetup(); showErr(""); transcript=[]; $("transcript").innerHTML=""; $("interim").textContent="";
+ brain=CA.createBrain(settings); active=true; muted=false; micDead=false; rec=null; startedAt=Date.now();
+ $("startBtn").disabled=true; $("endBtn").disabled=false; $("muteBtn").disabled=false; $("stopSpeakBtn").disabled=false;
+ $("typeBox").disabled=false; $("sendBtn").disabled=false; $("muteBtn").textContent="Mute mic";
+ timerId=setInterval(()=>{const s=Math.floor((Date.now()-startedAt)/1000);
+   $("timer").textContent=String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0");},500);
+ const r=brain.start(); addMsg("agent",r.text);
+ startRec(); speak(r.text); if(micDead)setStatus("Type below to talk");
+};
+$("muteBtn").onclick=()=>{muted=!muted;$("muteBtn").textContent=muted?"Unmute mic":"Mute mic";
+ if(muted){stopRec();setStatus("Mic muted");}else{setStatus("Listening…");startRec();}};
+$("stopSpeakBtn").onclick=()=>{if("speechSynthesis" in window)speechSynthesis.cancel();speaking=false;
+ if(active){setStatus(muted?"Mic muted":"Listening…");startRec();}};
+$("endBtn").onclick=()=>{
+ if(!active)return; active=false; clearInterval(timerId); clearTimeout(restartTimer); stopRec();
+ if("speechSynthesis" in window)speechSynthesis.cancel(); speaking=false;
+ const st=brain.getState();
+ const finishedCall={startedAt:new Date(startedAt).toISOString(),durationSec:Math.round((Date.now()-startedAt)/1000),
+   language:settings.language,business:settings.businessName,goal:settings.goal,
+   slots:st.slots,qualified:st.qualified,transcript:transcript};
+ calls.unshift(finishedCall);
+ saveCalls(); renderDash(); backendSave(finishedCall);
+ $("startBtn").disabled=false; $("endBtn").disabled=true; $("muteBtn").disabled=true; $("stopSpeakBtn").disabled=true;
+ $("typeBox").disabled=true; $("sendBtn").disabled=true; $("interim").textContent="";
+ setStatus("Call saved"+(st.qualified?" — qualified lead ✓":"")); rec=null;
+};
+$("typeForm").addEventListener("submit",e=>{e.preventDefault();const v=$("typeBox").value;$("typeBox").value="";handleUser(v);});
+</script>
+</body>
+</html>
